@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">الفنية كالكوليتر</string>
+    <string name="title_activity_main">الفنية كالكوليتر</string>
+    <string name="package_name">com.alfaniya.calculiter</string>
+    <string name="custom_url_scheme">com.alfaniya.calculiter</string>
+</resources>
