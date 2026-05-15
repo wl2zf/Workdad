@@ -1,11 +1,33 @@
 import { useState, useEffect } from 'react';
-import { Trash2, Filter } from 'lucide-react';
+import { Trash2, Download } from 'lucide-react';
 import { getOperations, deleteOperation } from '../utils/storage.js';
 import { getAllTanksWithStatus } from '../utils/tankManager.js';
 
 const TYPE_LABELS = { filling: 'إضافة', withdrawal: 'سحب', transfer: 'نقل' };
 const TYPE_COLORS = { filling: '#22c55e', withdrawal: '#ef4444', transfer: '#3b82f6' };
 const TYPE_SIGNS  = { filling: '+', withdrawal: '-', transfer: '⇄' };
+
+function exportCSV(ops) {
+  const header = ['التاريخ', 'النوع', 'الخزان', 'الكمية (لتر)', 'قبل (لتر)', 'بعد (لتر)', 'ملاحظة'];
+  const rows = ops.map(op => {
+    const date = new Date(op.timestamp).toLocaleString('ar-SA');
+    const type = TYPE_LABELS[op.type] || op.type;
+    const tank = op.type === 'transfer'
+      ? `${op.fromTankName} → ${op.toTankName}`
+      : (op.tankName || '');
+    const before = op.volumeBefore != null ? op.volumeBefore : '';
+    const after = op.volumeAfter != null ? op.volumeAfter : '';
+    return [date, type, tank, op.amount ?? '', before, after, op.note || ''];
+  });
+  const csv = [header, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `سجل_العمليات_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function History() {
   const [ops, setOps] = useState([]);
@@ -42,7 +64,21 @@ export default function History() {
 
   return (
     <div className="page-container">
-      <h2 style={{ margin: '0 0 16px', fontSize: 22, fontWeight: 800, color: '#f1f5f9' }}>سجل العمليات</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#f1f5f9' }}>سجل العمليات</h2>
+        {ops.length > 0 && (
+          <button
+            onClick={() => exportCSV(filtered.length > 0 ? filtered : ops)}
+            style={{
+              background: '#1e293b', border: '1px solid #334155', borderRadius: 8,
+              color: '#94a3b8', padding: '8px 12px', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: 6, fontSize: 13,
+            }}
+          >
+            <Download size={15} /> تصدير CSV
+          </button>
+        )}
+      </div>
 
       {/* Summary */}
       {ops.length > 0 && (

@@ -29,7 +29,7 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .page-container {
-  height: calc(100dvh - 72px);
+  height: calc(100dvh - 68px);
   overflow-y: auto;
   padding: 16px;
 }

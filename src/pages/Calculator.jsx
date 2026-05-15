@@ -6,10 +6,18 @@ import { OIL_DATABASE } from '../utils/oilDatabase.js';
 
 const defaultDims = { radius: '', height: '', length: '', width: '', side: '' };
 
+const DIM_UNITS = [
+  { id: 'cm',   label: 'سم',   toCm: 1 },
+  { id: 'm',    label: 'م',    toCm: 100 },
+  { id: 'inch', label: 'إنش',  toCm: 2.54 },
+  { id: 'ft',   label: 'قدم',  toCm: 30.48 },
+];
+
 export default function Calculator() {
-  const [mode, setMode] = useState('full'); // 'full' | 'dipstick'
+  const [mode, setMode] = useState('full');
   const [type, setType] = useState(TANK_TYPES.VERTICAL_CYLINDER);
   const [dims, setDims] = useState(defaultDims);
+  const [dimUnit, setDimUnit] = useState('cm');
   const [liquidH, setLiquidH] = useState('');
   const [oilType, setOilType] = useState('');
   const [density, setDensity] = useState('');
@@ -17,9 +25,16 @@ export default function Calculator() {
 
   const setDim = (k, v) => setDims(d => ({ ...d, [k]: v }));
 
+  const toCm = (val) => {
+    const n = parseFloat(val);
+    if (isNaN(n)) return 0;
+    const factor = DIM_UNITS.find(u => u.id === dimUnit)?.toCm || 1;
+    return n * factor;
+  };
+
   const parseDims = () => {
     const d = {};
-    Object.entries(dims).forEach(([k, v]) => { if (v !== '') d[k] = parseFloat(v) || 0; });
+    Object.entries(dims).forEach(([k, v]) => { if (v !== '') d[k] = toCm(v); });
     return d;
   };
 
@@ -27,9 +42,9 @@ export default function Calculator() {
     const d = parseDims();
     const totalVolume = calcTotalVolume(type, d);
     let currentVolume = totalVolume;
-    let lh = parseFloat(liquidH);
+    const lh = toCm(liquidH);
 
-    if (mode === 'dipstick' && !isNaN(lh) && lh >= 0) {
+    if (mode === 'dipstick' && liquidH !== '' && lh >= 0) {
       currentVolume = calcVolumeAtHeight(type, d, lh);
     }
 
@@ -53,9 +68,10 @@ export default function Calculator() {
     const hasDims = Object.values(d).some(v => v > 0);
     if (hasDims) calculate();
     else setResults(null);
-  }, [type, dims, liquidH, oilType, density, mode]);
+  }, [type, dims, dimUnit, liquidH, oilType, density, mode]);
 
   const tankTypes = Object.entries(TANK_TYPE_LABELS).filter(([k]) => k !== 'irregular');
+  const currentUnit = DIM_UNITS.find(u => u.id === dimUnit)?.label || 'سم';
 
   return (
     <div className="page-container">
@@ -103,27 +119,47 @@ export default function Calculator() {
 
       {/* Dimensions */}
       <div style={{ background: '#1e293b', borderRadius: 12, padding: 16, marginBottom: 12 }}>
-        <div style={{ fontSize: 14, color: '#94a3b8', fontWeight: 600, marginBottom: 12 }}>الأبعاد (سم)</div>
+        {/* Unit selector */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <div style={{ fontSize: 14, color: '#94a3b8', fontWeight: 600 }}>الأبعاد</div>
+          <div style={{ display: 'flex', background: '#0f172a', borderRadius: 8, padding: 3, gap: 2 }}>
+            {DIM_UNITS.map(u => (
+              <button
+                key={u.id}
+                onClick={() => setDimUnit(u.id)}
+                style={{
+                  padding: '4px 10px', border: 'none', borderRadius: 6,
+                  background: dimUnit === u.id ? '#3b82f6' : 'transparent',
+                  color: dimUnit === u.id ? '#fff' : '#64748b',
+                  fontSize: 12, fontWeight: dimUnit === u.id ? 700 : 400, cursor: 'pointer',
+                }}
+              >
+                {u.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {type === TANK_TYPES.VERTICAL_CYLINDER && <>
-          <InputField label="نصف القطر" value={dims.radius} onChange={v => setDim('radius', v)} unit="سم" />
-          <InputField label="الارتفاع الكلي" value={dims.height} onChange={v => setDim('height', v)} unit="سم" />
+          <InputField label="نصف القطر" value={dims.radius} onChange={v => setDim('radius', v)} unit={currentUnit} />
+          <InputField label="الارتفاع الكلي" value={dims.height} onChange={v => setDim('height', v)} unit={currentUnit} />
         </>}
         {type === TANK_TYPES.HORIZONTAL_CYLINDER && <>
-          <InputField label="نصف القطر" value={dims.radius} onChange={v => setDim('radius', v)} unit="سم" />
-          <InputField label="الطول" value={dims.length} onChange={v => setDim('length', v)} unit="سم" />
+          <InputField label="نصف القطر" value={dims.radius} onChange={v => setDim('radius', v)} unit={currentUnit} />
+          <InputField label="الطول" value={dims.length} onChange={v => setDim('length', v)} unit={currentUnit} />
         </>}
         {type === TANK_TYPES.SQUARE && <>
-          <InputField label="الضلع" value={dims.side} onChange={v => setDim('side', v)} unit="سم" />
-          <InputField label="الارتفاع" value={dims.height} onChange={v => setDim('height', v)} unit="سم" />
+          <InputField label="الضلع" value={dims.side} onChange={v => setDim('side', v)} unit={currentUnit} />
+          <InputField label="الارتفاع" value={dims.height} onChange={v => setDim('height', v)} unit={currentUnit} />
         </>}
         {type === TANK_TYPES.RECTANGULAR && <>
-          <InputField label="الطول" value={dims.length} onChange={v => setDim('length', v)} unit="سم" />
-          <InputField label="العرض" value={dims.width} onChange={v => setDim('width', v)} unit="سم" />
-          <InputField label="الارتفاع" value={dims.height} onChange={v => setDim('height', v)} unit="سم" />
+          <InputField label="الطول" value={dims.length} onChange={v => setDim('length', v)} unit={currentUnit} />
+          <InputField label="العرض" value={dims.width} onChange={v => setDim('width', v)} unit={currentUnit} />
+          <InputField label="الارتفاع" value={dims.height} onChange={v => setDim('height', v)} unit={currentUnit} />
         </>}
 
         {mode === 'dipstick' && (
-          <InputField label="ارتفاع السائل الحالي" value={liquidH} onChange={setLiquidH} unit="سم" />
+          <InputField label="ارتفاع السائل الحالي" value={liquidH} onChange={setLiquidH} unit={currentUnit} />
         )}
       </div>
 
